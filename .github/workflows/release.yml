@@ -144,6 +144,8 @@ jobs:
         run: node scripts/0020-verify.mjs out/adv-esp32-arduino-libs-*.zip
       - name: Verify the resolved dependency tree matches the committed snapshot (drift gate, slice-0027)
         run: node scripts/0027-verify.mjs out/adv-esp32-arduino-libs-*.zip
+      - name: Verify CONFIG_ESP_NETIF_L2_TAP is enabled in every chip's base sdkconfig (slice-0031)
+        run: node scripts/0031-verify.mjs out/adv-esp32-arduino-libs-*.zip
       - name: Publish the GitHub Release (tag v* only)
         if: startsWith(github.ref, 'refs/tags/v')
         env:

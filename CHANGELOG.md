@@ -6,6 +6,29 @@ changelog.
 
 ---
 
+## Unreleased
+
+- **Enable `CONFIG_ESP_NETIF_L2_TAP=y` for both chips so consumers can link `esp_vfs_l2tap_intf_register`
+  and open `/dev/net/tap`.** The `adversary` LAN recon engine (its `adversary:ADR-0176` decision item 3) needs raw
+  802.3 TX/RX on the STA netif for Phase 2 (fake-service beacons, poisoned ARP replies) and Phase 3
+  (MITM frame rewrite between associated clients); Phase 1 pivoted to lwIP `etharp` only because the
+  symbol was linker-undefined on `v0.1.1` (measured 2026-12-02 from the handoff at
+  `adversary/scratchpad/arduino-libs-l2tap-rebuild-handoff.md`). The IDF 5.5 Kconfig gates the symbol
+  and the `/dev/net/tap` VFS path on `CONFIG_ESP_NETIF_L2_TAP` (default n), unset in our shipped
+  `defconfig.common`. The overlay now appends the line to `configs/defconfig.common` through the
+  existing `addedDefconfigLines` mechanism (no new build code, no new patch in `patches/`); this is the
+  first `defconfig.common` entry, which reaches every target in every build phase in one line because
+  the symbol is chip-agnostic (`esp_vfs_l2tap.c` is compiled into `libesp_netif.a` for every target).
+  A `package`-time check (`scripts/0031-verify.mjs`, `npm run verify:l2tap`, CLAUDE.md section 4
+  invariant 14) asserts the flag resolves in each enabled chip's base `sdkconfig`, exiting non-zero
+  otherwise. The companion `CONFIG_LWIP_RAW_API` is **not** enabled: Phase 2 runs on raw Ethernet via
+  L2TAP and does not touch lwIP raw PCBs, the handoff hedges on it ("Confirm against the Phase 3 design
+  when it's drafted"), and the handoff's short form `CONFIG_LWIP_RAW` is not the IDF Kconfig name, so
+  appending it unchanged would silently no-op. A Phase 3 design slice in `adversary` can trigger a
+  one-line follow-up here when it names the driver. (ADR-0030, slice-0031)
+
+---
+
 ## v0.1.1 (2026-11-15)
 
 Corrective release: withdraws patch #2 and re-ships patch #1 alone, built and published for `esp32` and
