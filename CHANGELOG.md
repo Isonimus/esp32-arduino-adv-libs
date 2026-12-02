@@ -8,6 +8,17 @@ changelog.
 
 ## Unreleased
 
+- **Re-bless the dependency-drift snapshots for both chips: `joltwallet/littlefs 1.23.1 → 1.23.4`.**
+  Transitive-dep bump surfaced by `scripts/0027-verify.mjs` (invariant 13) on the first build after the
+  L2TAP change above. The bump is unrelated to that change (the L2TAP flag touches no managed component;
+  this is upstream joltwallet shipping three patch releases on the littlefs port between the `v0.1.1`
+  snapshot and 2026-12-02). Re-blessed from the just-built green zip exactly as the gate's own hint
+  prescribes (`unzip -p out/adv-*.zip <chip>/dependencies.lock > reference/dependencies.lock.<chip>`),
+  with no other diff. Patch-only bump, no API surface change, no consumer action required. Recorded here
+  rather than in a dedicated slice because this is the gate working as designed (ADR-0026): re-bless on
+  intended drift, with the drift itself logged in the release notes so the next reader can trace which
+  release absorbed which transitive bump.
+
 - **Enable `CONFIG_ESP_NETIF_L2_TAP=y` for both chips so consumers can link `esp_vfs_l2tap_intf_register`
   and open `/dev/net/tap`.** The `adversary` LAN recon engine (its `adversary:ADR-0176` decision item 3) needs raw
   802.3 TX/RX on the STA netif for Phase 2 (fake-service beacons, poisoned ARP replies) and Phase 3
