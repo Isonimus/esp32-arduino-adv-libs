@@ -19,6 +19,10 @@ correction, language — live in [`docs/quality-bar.md`](docs/quality-bar.md) an
 without being restated. It ships with the method and is vendored into this repo, so it is
 yours to adapt; an update keeps what you changed (stele:ADR-0024).
 
+The operator-side release playbook (the sequence of actions to cut and tag a release, plus
+the two not-obvious gotchas: `release.yml` does not trigger on PRs, and `verify:deps-lock`
+re-bless does not retrigger CI) lives in [`docs/release-workflow.md`](docs/release-workflow.md).
+
 This file carries only what is specific to **this** repo. Restating a rule from the bar here
 would create a second copy with no sync path, which is the failure stele:ADR-0005 exists to
 prevent.
