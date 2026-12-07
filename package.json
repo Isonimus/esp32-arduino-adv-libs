@@ -18,6 +18,7 @@
     "verify:weak-deauth": "node scripts/0020-verify.mjs",
     "verify:deps-lock": "node scripts/0027-verify.mjs",
     "verify:l2tap": "node scripts/0031-verify.mjs",
+    "verify:tinyusb-slim": "node scripts/0033-verify.mjs",
     "probe:bruce-blob": "node scripts/bruce-blob-shape-probe.mjs"
   }
 }
