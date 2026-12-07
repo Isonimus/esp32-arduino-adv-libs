@@ -147,3 +147,29 @@ exposed as `npm run verify:tinyusb-slim`.
 Accepted. Overlay change: `UPSTREAM.lock.addedDefconfigLines.defconfig.common`
 grows six lines. Verify: `scripts/0033-verify.mjs` (new, wired into
 `release.yml` and `package.json`). Implementation slice: slice-0033.
+
+## Amendment — 2026-12-07: add CONFIG_TINYUSB_DFU_ENABLED to the disabled set
+
+Measured against the v0.1.3 artifact pinned into the `adversary` consumer
+(`xtensa-esp32s3-elf-nm --size-sort -S .pio/build/cardputer/firmware.elf`,
+2026-12-07): the `_dfu_epbuf` symbol is **still present** at 4,096 B in `.bss`
+from `libarduino_tinyusb.a(dfu_device.c.obj)`. The original ADR body listed
+`CONFIG_TINYUSB_DFU_RT_ENABLED=n` as "DFU (Device Firmware Update)," but the
+Arduino TinyUSB component actually exposes **two independent** DFU flags:
+
+- `CONFIG_TINYUSB_DFU_RT_ENABLED` — DFU **Runtime** class
+  (`dfu_rt_device.c.obj`). Disabled in v0.1.3 as intended.
+- `CONFIG_TINYUSB_DFU_ENABLED` — full DFU class driver
+  (`dfu_device.c.obj`, with `CONFIG_TINYUSB_DFU_BUFSIZE=4096`). **Still `=y`
+  in the v0.1.3 sdkconfig**; carries the 4,096 B `_dfu_epbuf`.
+
+Neither consumer uses either variant (we flash exclusively over USB-CDC);
+disabling both is the intent of this ADR. The decision text in section 1 is
+corrected here: **seven** class flags to disable, not six, with
+`CONFIG_TINYUSB_DFU_ENABLED=n` added to the overlay. Implementation ships in
+slice-0034; `scripts/0033-verify.mjs`'s `SYMBOLS` list grows by one entry;
+the CHANGELOG `## Unreleased` entry under v0.1.4 records the delta.
+
+Expected additional reclaim: ~4 KB of `.bss`, taking the cumulative v0.1.4
+reclaim vs v0.1.1 to ~15.9 KB (matching the original ADR's ~15 KB estimate,
+which was correct in magnitude but miscounted the flag enumeration).

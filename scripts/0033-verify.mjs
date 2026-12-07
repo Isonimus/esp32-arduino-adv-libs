@@ -27,9 +27,12 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LOCK_PATH = join(REPO_ROOT, 'UPSTREAM.lock');
 const OUT_PATH = join(REPO_ROOT, '.verify-out', '0033-tinyusb-slim.json');
 
-// The six TinyUSB class symbols the overlay disables. Must match the UPSTREAM.lock entry
-// (slice-0033). Order matches the alphabetical order in the lock for readability.
+// The seven TinyUSB class symbols the overlay disables. Must match the UPSTREAM.lock entry
+// (slice-0033 set six, slice-0034 added CONFIG_TINYUSB_DFU_ENABLED after measuring that the
+// full-DFU class is a separate flag from DFU_RT; ADR-0032 + Amendment 2026-12-07). Order
+// matches the alphabetical order in the lock for readability.
 const SYMBOLS = [
+  'CONFIG_TINYUSB_DFU_ENABLED',
   'CONFIG_TINYUSB_DFU_RT_ENABLED',
   'CONFIG_TINYUSB_MIDI_ENABLED',
   'CONFIG_TINYUSB_MSC_ENABLED',

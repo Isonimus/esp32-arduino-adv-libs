@@ -8,6 +8,24 @@ changelog.
 
 ## Unreleased
 
+- **Extend the TinyUSB slim to the full DFU class as well (one missed flag).** Measured
+  against the just-shipped v0.1.3 artifact pinned into the `adversary` consumer
+  (2026-12-07, `nm --size-sort -S`): `_dfu_epbuf` is still 4,096 B in `.bss` from
+  `libarduino_tinyusb.a(dfu_device.c.obj)` because the Arduino TinyUSB component exposes
+  **two independent** DFU flags and slice-0033 disabled only one: `CONFIG_TINYUSB_DFU_RT_ENABLED`
+  (DFU Runtime, `dfu_rt_device.c`) was turned off, but the full DFU class
+  (`CONFIG_TINYUSB_DFU_ENABLED`, `dfu_device.c`, with `CONFIG_TINYUSB_DFU_BUFSIZE=4096`)
+  survives as `=y` in the shipped sdkconfig. The ADR-0032 body miscounted the enumeration;
+  neither consumer uses either DFU variant (we flash exclusively over USB-CDC). Append one
+  more `CONFIG_TINYUSB_DFU_ENABLED=n` line to the overlay, extend `scripts/0033-verify.mjs`'s
+  `SYMBOLS` list from six to seven, update the `addedDefconfigLinesComment` prose to spell
+  out the DFU-RT / DFU distinction, and amend ADR-0032 with a `## Amendment — 2026-12-07`
+  section recording the correction in place (repo CLAUDE.md allows appending Amendments).
+  Expected additional reclaim ~4 KB of `.bss`, taking the cumulative v0.1.4 reclaim vs v0.1.1
+  to ~15.9 KB (matching ADR-0032's original ~15 KB estimate; the magnitude was right, the
+  flag enumeration was short by one). No consumer action beyond pinning to v0.1.4 instead of
+  v0.1.3. (ADR-0032 Amendment, slice-0034)
+
 - **Disable six unused TinyUSB class drivers (MSC, NCM, DFU_RT, MIDI, VIDEO, VENDOR)
   so consumers recover ~15 KB of boot `.bss`.** Measured in the `adversary` consumer's
   v0.1.1-linked `firmware.elf` (2026-12-07): the six driver objects inside
