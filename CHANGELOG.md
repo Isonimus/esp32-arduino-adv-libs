@@ -8,6 +8,28 @@ changelog.
 
 ## Unreleased
 
+- **Disable six unused TinyUSB class drivers (MSC, NCM, DFU_RT, MIDI, VIDEO, VENDOR)
+  so consumers recover ~15 KB of boot `.bss`.** Measured in the `adversary` consumer's
+  v0.1.1-linked `firmware.elf` (2026-12-07): the six driver objects inside
+  `libarduino_tinyusb.a` carry ~15,870 B of static endpoint and interface buffers
+  (`ncm_epbuf` 6,416 B, `_mscd_epbuf` 4,096 B, `_dfu_epbuf` 4,096 B, plus the three
+  smaller classes). Both consumer firmwares (`adversary`, `esp32-wifi-sapper`) link
+  only CDC (Serial) and HID (BadUSB keyboard + mouse); a repo-wide grep across
+  `adversary/src/` confirmed no references to the other six classes. The buffers are
+  reachable from TinyUSB's static class dispatch table so consumer-side linker
+  `--gc-sections` (already active) cannot remove them; the removal must happen at
+  archive build. The overlay now appends six `CONFIG_TINYUSB_*_ENABLED=n` lines to
+  `configs/defconfig.common` through the existing `addedDefconfigLines` mechanism
+  (no new build code, no new patch in `patches/`). A `package`-time check
+  (`scripts/0033-verify.mjs`, `npm run verify:tinyusb-slim`, CLAUDE.md section 4
+  invariant 14) asserts each enabled chip's base `sdkconfig` does not set any of the
+  six symbols to `=y`, exiting non-zero otherwise. **MSC is the one deliberate
+  tradeoff:** the `adversary` ledger carries a Tier 1 paid-pentester "dropped USB
+  drive" feature that will need MSC someday; disabling now trades 4,160 B of per-boot
+  RAM against a future repo bump when that feature is picked up. Reversible by
+  removing the line and cutting a new release. CDC and HID stay at their Kconfig
+  defaults (`=y`); this overlay does not touch them. (ADR-0032, slice-0033)
+
 - **Re-bless the dependency-drift snapshots for both chips: `joltwallet/littlefs 1.23.1 → 1.23.4`.**
   Transitive-dep bump surfaced by `scripts/0027-verify.mjs` (invariant 13) on the first build after the
   L2TAP change above. The bump is unrelated to that change (the L2TAP flag touches no managed component;
