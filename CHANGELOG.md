@@ -8,6 +8,11 @@ changelog.
 
 ## Unreleased
 
+- **Update the stele method kit to 0.7.0 and raise Node from 20 to 22.** The updated linter
+  needs Node 22.20 or later, so both workflows move to Node 22 and the docs ask for 22.20+.
+  The kit's index builder now carries our backslash-escaping fix itself, so the local copy of
+  it is gone and its regression tests run through `renderIndex`. No change to the built libs.
+
 - **Extend the TinyUSB slim to the full DFU class as well (one missed flag).** Measured
   against the just-shipped v0.1.3 artifact pinned into the `adversary` consumer
   (2026-12-07, `nm --size-sort -S`): `_dfu_epbuf` is still 4,096 B in `.bss` from

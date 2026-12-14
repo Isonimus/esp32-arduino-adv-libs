@@ -5,27 +5,29 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cell, renderIndex } from '../scripts/build-index.mjs';
+import { renderIndex } from '../scripts/build-index.mjs';
 
 const doc = (data) => ({ ok: true, data });
 
-test('cell escapes a lone pipe so it cannot split a row', () => {
-  assert.equal(cell('a|b'), 'a\\|b');
+// scripts/build-index.mjs is vendored from stele and keeps its escaping helper private, so
+// these go through renderIndex: an export added there would be lost on the next update.
+const rowTitled = (title) => {
+  const index = renderIndex([doc({ id: '1', title, type: 'architecture', status: 'accepted' })]);
+  return index.split('\n').find((line) => line.startsWith('| 0001 |'));
+};
+
+test('a lone pipe is escaped so it cannot split a row', () => {
+  assert.equal(rowTitled('a|b'), '| 0001 | a\\|b | accepted |');
 });
 
-test('cell escapes the backslash itself, first, so it cannot consume the next escape', () => {
-  // Pre-fix (pipe-only) yields 'a\b\|c': the lone backslash is left raw and markdown reads
-  // it as escaping the 'b'. The backslash must be doubled, which requires escaping it first.
-  assert.equal(cell('a\\b|c'), 'a\\\\b\\|c');
+test('the backslash is escaped first, so it cannot consume the pipe escape', () => {
+  // Pipe-only escaping yields 'a\b\|c', and escaping the pipe first doubles its own escape.
+  assert.equal(rowTitled('a\\b|c'), '| 0001 | a\\\\b\\|c | accepted |');
 });
 
-test('cell leaves ordinary titles untouched', () => {
-  assert.equal(cell('fork model and release shape'), 'fork model and release shape');
-});
-
-test('renderIndex emits the escaped title in the table row', () => {
-  const text = renderIndex([
-    doc({ id: '1', title: 'pin a\\b | guard', type: 'architecture', status: 'accepted' }),
-  ]);
-  assert.ok(text.includes('pin a\\\\b \\| guard'), text);
+test('an ordinary title is left untouched', () => {
+  assert.equal(
+    rowTitled('fork model and release shape'),
+    '| 0001 | fork model and release shape | accepted |',
+  );
 });
