@@ -3,11 +3,17 @@
 #
 # A linter nobody runs is another convention resting on memory, which is the failure this
 # project exists to fix. This hook makes the checks mechanical: no green corpus, no commit.
-# CI (.github/workflows/docs.yml) is the backstop for clones without the hook installed.
+# A CI job running the same checks is the backstop for clones without the hook installed.
+#
+# This file is vendored and `/init-method --update` overwrites it, so a repo's own commit-time
+# check never goes here: it goes in scripts/pre-commit-local.sh, which step 5 runs
+# (stele:ADR-0034).
 #
 # Install: ln -sf ../../.claude/hooks/pre-commit .git/hooks/pre-commit
 # (/init-method does this; see stele:ADR-0003. Do NOT install on a linter-red corpus — fix the
 #  reds first, or every commit is blocked. See LEDGER.)
+# Where the `pre-commit` framework owns that slot, /init-method composes an entry that runs
+# this file instead (stele:ADR-0008, stele:ADR-0029), so both shapes check the same commit.
 #
 # Bypass in a genuine emergency with `git commit --no-verify`; CI still catches it.
 
@@ -57,7 +63,7 @@ fi
 # The commit's own checkers, not the working tree's (stele:ADR-0018) — grading a commit with a
 # linter it does not contain is the same defect one turn removed. No fallback to the
 # working copy: a silent fallback is the thing this hook exists to remove.
-for checker in lint-docs.mjs build-index.mjs check-immutable.mjs; do
+for checker in lint-docs.mjs build-index.mjs check-immutable.mjs check-governs.mjs; do
   if [ ! -f "$staged/scripts/$checker" ]; then
     echo "pre-commit: scripts/$checker is not in the commit — cannot check it against itself." >&2
     echo "            Stage the vendored checker, or run /init-method --update." >&2
@@ -69,11 +75,41 @@ done
 node "$staged/scripts/lint-docs.mjs" "$staged"
 
 # 2. The generated index must match the corpus. A stale INDEX.md is drift by another name;
-#    regenerate and stage it rather than letting it fall behind.
-node "$staged/scripts/build-index.mjs" --check "$staged"
+#    regenerate and stage it rather than letting it fall behind. Skipped only where the commit
+#    does not contain the index and its own .gitignore ignores it (stele:ADR-0036), so an index
+#    that is merely missing is still refused. Tracking is read from the tree, never the index:
+#    git hands a hook a relative GIT_INDEX_FILE, which `--work-tree` resolves inside the
+#    extraction, where no index exists and every path reads untracked. The .gitignore is
+#    written here, not added to the list above, because no checker reads it, and with
+#    `git show` rather than `git archive`, which drops a file marked `export-ignore`.
+#    `check-ignore` also reads .git/info/exclude and core.excludesFile, which are this
+#    clone's and not the commit's. Accepted in stele:ADR-0036: they can skip the check only
+#    where the commit holds no index, and CI, which has neither, still runs it.
+if git cat-file -e "$tree:.gitignore" 2>/dev/null; then
+  git show "$tree:.gitignore" > "$staged/.gitignore"
+fi
+if git cat-file -e "$tree:adr/INDEX.md" 2>/dev/null \
+  || ! git --work-tree="$staged" check-ignore -q --no-index adr/INDEX.md; then
+  node "$staged/scripts/build-index.mjs" --check "$staged"
+fi
 
 # 3. Immutable documents may only grow (stele:ADR-0019). Skipped on an unborn branch, where the
 #    first commit has nothing to have edited.
 if git rev-parse --verify --quiet HEAD >/dev/null; then
   node "$staged/scripts/check-immutable.mjs" HEAD "$tree"
+fi
+
+# 4. Every glob an in-force decision governs still matches a tracked file (stele:ADR-0030).
+#    It reads names from the tree it is given, never from $staged, which holds the records
+#    and not the source files they govern.
+node "$staged/scripts/check-governs.mjs" "$tree"
+
+# 5. The repo's own commit-time check, if the commit carries one (stele:ADR-0034). The committed
+#    copy runs, for the reason the checkers above do. It gets the tree to grade and the
+#    extraction holding the committed scripts/, and extracts anything else it reads from the
+#    tree itself, so it never widens the read scope above. Last, so it never hides their report.
+#    `-L` as well as `-f`: a committed symlink pointing outside the extraction dangles here, and
+#    `-f` alone would skip it without a word; this way `sh` runs it and fails loud.
+if [ -f "$staged/scripts/pre-commit-local.sh" ] || [ -L "$staged/scripts/pre-commit-local.sh" ]; then
+  sh "$staged/scripts/pre-commit-local.sh" "$tree" "$staged"
 fi

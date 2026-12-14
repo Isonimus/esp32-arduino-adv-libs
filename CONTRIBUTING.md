@@ -22,7 +22,7 @@ the *how* lives in [`README.md`](README.md).
 
 ## Development setup
 
-Requires Node.js 20+, git, tar, and zip. Docker is needed only for a full
+Requires Node.js 22.20+, git, tar, and zip. Docker is needed only for a full
 image/chip build; the packaging and all the checks run without it.
 
 ```bash

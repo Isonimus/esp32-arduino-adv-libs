@@ -83,7 +83,7 @@ and `LEDGER.md`.
 
 The build is a thin overlay: this repo holds only our delta (patch stack, sdkconfig overlay,
 orchestration, CI); the heavy work is upstream's, cloned at the pinned commit and built in a
-digest-pinned Docker image. Requires Docker, Node.js 20+, git, tar, zip. An IDF build is multi-GB
+digest-pinned Docker image. Requires Docker, Node.js 22.20+, git, tar, zip. An IDF build is multi-GB
 and roughly an hour per chip.
 
 ```sh
